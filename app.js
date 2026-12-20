@@ -106,6 +106,7 @@ function build(rec, ticket, dbl) {
   const groups = [[{ k: 'glass', ids: glassIds, tok: 'glass' }]];
   let vessel = false;
   tokens(rec, ticket.variant, dbl).forEach(tk => {
+    if (tk === 'chill') { groups.push([{ k: 'act', ids: ['ice'], tok: 'chill-ice', glassIce: true, chill: true }]); groups.push([{ k: 'ing', ids: ['soda'], amt: 'fill', tok: 'chill-soda', chill: true }]); return; }
     const g = tk.split('+').map(x => item(x, ticket.choice));
     g.forEach(it => { if (it.k === 'act' && (it.ids[0] === 'tin' || it.ids[0] === 'mg')) vessel = true; if (it.k === 'act' && it.ids[0] === 'ice' && !vessel) it.glassIce = true; });
     groups.push(g);
@@ -114,8 +115,9 @@ function build(rec, ticket, dbl) {
 }
 function itemLabel(it, cur) {
   if (it.k === 'glass') return 'Vaso: ' + it.ids.map(g => GLASS[g][0]).join(' o ') + (cur?.dbl ? ' ×2' : '');
-  if (it.k === 'act') { const a = it.ids.map(x => ACT[x][0]).join(' o '); if (it.ids[0] === 'ice') return it.glassIce ? 'Hielo en el vaso' : 'Hielo al mezclador'; if (it.ids[0] === 'strain' && cur?.dbl) return 'Strain / servir en los 2 vasos'; if (it.ids[0] === 'dump' && cur?.rec.steps.startsWith('chill') && !/dump,(gin|vodka)/.test(cur.rec.steps)) return 'Botar hielo y soda del vaso'; return a; }
+  if (it.k === 'act') { const a = it.ids.map(x => ACT[x][0]).join(' o '); if (it.ids[0] === 'ice') return it.chill ? 'Hielo en el vaso (para enfriarlo)' : it.glassIce ? 'Hielo en el vaso' : 'Hielo al mezclador'; if (it.ids[0] === 'strain' && cur?.dbl) return 'Strain / servir en los 2 vasos'; if (it.ids[0] === 'dump' && cur?.rec.steps.startsWith('chill') && !/dump,(gin|vodka)/.test(cur.rec.steps)) return 'Botar hielo y soda del vaso'; return a; }
   if (it.k === 'gar') return 'Garnish: ' + it.ids.map(g => GAR[g]).join(' o ');
+  if (it.chill) return 'Fill soda en el vaso (para enfriarlo)';
   const A = amt(it.amt); return (A.label ? A.label + ' ' : '') + it.ids.map(i => ING[i].n).join(' o ');
 }
 
@@ -177,6 +179,7 @@ function apply(it, id, c) {
     return;
   }
   /* ingredient */
+  if (it.chill) { c.glass.chill = true; c.glass.ice = true; c.glass.layers = [{ c: ING.soda.c, v: (GLASS[c.glassType] ? GLASS[c.glassType][1] : 5) * .7 }]; return; }
   const A = amt(it.amt), color = ING[id].c;
   let v = A.v;
   if (A.kind === 'fill') v = A.part < 1 ? fillVolBase(c, toV) * A.part : fillVol(c, toV);
@@ -204,7 +207,7 @@ function tap(k, id, el) {
   const g = curGroup(); if (!g) return;
   const it = g.find(x => !x.done && x.k === k && x.ids.includes(id));
   if (!it) return wrong(k, id, el);
-  if (it.k === 'ing' && it.amt && S.pickAmt && S.mode !== 'learn') return pickAmount(it, id, el);
+  if (it.k === 'ing' && !it.chill && it.amt && S.pickAmt && S.mode !== 'learn') return pickAmount(it, id, el);
   right(it, id, el);
 }
 function right(it, id, el) {
@@ -266,7 +269,7 @@ const SYN = { oj: ['orange', 'naranja', 'oj'], cran: ['cranberry', 'arandano', '
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function checkTyped(c) {
   const txt = norm($('#typed').value || '');
-  const ids = [...new Set(c.groups.flat().filter(x => x.k === 'ing').map(x => x.used || x.ids[0]))];
+  const ids = [...new Set(c.groups.flat().filter(x => x.k === 'ing' && !x.chill).map(x => x.used || x.ids[0]))];
   const res = ids.map(id => { const al = [ING[id].n, ...(SYN[id] || [])].map(norm); const ok = al.some(a => txt.includes(a) || txt.includes(a.split(' ')[0]) && a.split(' ')[0].length > 3); return [id, ok]; });
   const n = res.filter(r => r[1]).length;
   $('#typeRes').innerHTML = `<ul class="res">${res.map(([id, ok]) => `<li>${ok ? '✅' : '❌'} ${esc(ING[id].n)}</li>`).join('')}</ul><p class="pix">${n}/${res.length} ingredientes</p>`;
@@ -311,7 +314,7 @@ function renderProg() {
 function renderRecipe(force) {
   const c = S.cur, el = $('#recipe'); if (!c) return;
   if (el.hidden && !force) return; el.hidden = false;
-  const ings = [...new Map(c.groups.flat().filter(x => x.k === 'ing').map(x => [x.tok, x])).values()];
+  const ings = [...new Map(c.groups.flat().filter(x => x.k === 'ing' && !x.chill).map(x => [x.tok, x])).values()];
   el.innerHTML = `<h3>${esc(c.rec.name)} · receta</h3>
     <div class="ings">${ings.map(x => `<span class="ing"><i>${esc(amt(x.amt).label)}</i>${esc((x.used ? [x.used] : x.ids).map(i => ING[i].n).join(' o '))}</span>`).join('')}</div>
     <div class="mn"><img class="pxi" src="${PX.get('bulb')}" alt=""><div><b class="pix">Mnemotecnia</b><br>${esc(c.rec.mn)}</div></div>
@@ -336,7 +339,7 @@ function renderPalette(auto) {
   else if (T === 'mix') h = `<div class="grid">${Object.values(ING).filter(i => i.g === 'M' || i.g === 'X').map(i => bottleTile(i.id)).join('')}</div>`;
   else if (T === 'gar') h = `<div class="grid">${Object.entries(GAR).map(([id, n]) => `<button class="tile big" data-k="gar" data-id="${id}"><img class="ic pxi" src="${PX.get(GAR_SPR[id] || id)}" alt=""><span class="lb">${esc(n)}</span></button>`).join('')}</div>`;
   else if (T === 'glass') h = `<div class="grid">${Object.entries(GLASS).map(([id, [n]]) => `<button class="tile big" data-k="glass" data-id="${id}"><img class="ic pxi" style="height:62px;width:auto" src="${GLICON[id]}" alt=""><span class="lb">${esc(n)}</span></button>`).join('')}</div>`;
-  else h = `<div class="grid">${Object.entries(ACT).map(([id, [n, d, s]]) => `<button class="tile big" data-k="act" data-id="${id}" title="${esc(d)}"><img class="ic pxi" src="${PX.get(s)}" alt=""><span class="lb">${esc(n)}</span></button>`).join('')}</div>`;
+  else h = `<div class="grid">${Object.entries(ACT).filter(([id]) => id !== 'chill').map(([id, [n, d, s]]) => `<button class="tile big" data-k="act" data-id="${id}" title="${esc(d)}"><img class="ic pxi" src="${PX.get(s)}" alt=""><span class="lb">${esc(n)}</span></button>`).join('')}</div>`;
   $('#palette').innerHTML = h;
   /* hint glow in learn mode */
   if (S.mode === 'learn' && c && !c.done) { curGroup().filter(x => !x.done).forEach(x => x.ids.forEach(id => $$(`#palette .tile[data-k="${x.k}"][data-id="${id}"]`).forEach(t => t.classList.add('hint')))); }
@@ -394,7 +397,7 @@ function autoQs(l, n) {
     if (typ === 'glass') { const g = r.glass.split('|'); const ok = g.map(x => GLASS[x][0]).join(' o '); const wr = shuffle(Object.keys(GLASS).filter(x => !g.includes(x))).slice(0, 3).map(x => GLASS[x][0]); out.push([`¿En qué vaso va un ${r.name}?`, ok, wr]); }
     else if (typ === 'gar') { const gi = items.find(x => x.k === 'gar'); if (!gi) continue; const ok = gi.ids.map(x => GAR[x]).join(' o '); const wr = shuffle(Object.keys(GAR).filter(x => !gi.ids.includes(x))).slice(0, 3).map(x => GAR[x]); out.push([`Garnish del ${r.name}`, ok, wr]); }
     else if (typ === 'ings') { const set = r2s(r); const others = shuffle(recs.filter(o => o !== r && r2s(o) !== set)).slice(0, 3).map(r2s); if (others.length < 3) continue; out.push([`¿Qué lleva un ${r.name}?`, set, others]); }
-    else { const ii = items.filter(x => x.k === 'ing' && amt(x.amt).kind === 'oz'); if (!ii.length) continue; const x = rnd(ii); const ok = amt(x.amt).label; const wr = amtChoices(x.amt).filter(a => a !== ok).slice(0, 3); out.push([`${r.name}: ¿cuánto ${x.ids.map(i => ING[i].n).join(' o ')}?`, ok, wr]); }
+    else { const ii = items.filter(x => x.k === 'ing' && !x.chill && amt(x.amt).kind === 'oz'); if (!ii.length) continue; const x = rnd(ii); const ok = amt(x.amt).label; const wr = amtChoices(x.amt).filter(a => a !== ok).slice(0, 3); out.push([`${r.name}: ¿cuánto ${x.ids.map(i => ING[i].n).join(' o ')}?`, ok, wr]); }
   }
   return out;
 }
@@ -449,7 +452,7 @@ function renderLesson(l) {
 }
 function recipeSheet(i) {
   const r = REC[i]; const t = makeTicket(r); const g = build(r, { variant: r.two ? 'up' : null, choice: {} }, false).flat();
-  const ings = [...new Map(g.filter(x => x.k === 'ing').map(x => [x.tok, x])).values()];
+  const ings = [...new Map(g.filter(x => x.k === 'ing' && !x.chill).map(x => [x.tok, x])).values()];
   sheet(`<button class="btn alt sm x" data-close>✕</button><div class="pix muted">${esc(LESSONS.find(l => l.id === r.l).n)} · ${esc(r.fam)}</div><h2>${esc(r.name)}</h2>
     <div class="ings">${ings.map(x => `<span class="ing"><i>${esc(amt(x.amt).label)}</i>${esc(x.ids.map(id => ING[id].n).join(' o '))}</span>`).join('')}</div>
     <div class="mn"><img class="pxi" src="${PX.get('bulb')}" alt=""><div><b class="pix">Mnemotecnia</b><br>${esc(r.mn)}</div></div>
