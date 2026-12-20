@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BarLab</title>
+<meta name="claude:search" content="BarLab es una app de estudio de bartending en pixel art para el curso ABC: preparas cócteles paso a paso en una barra virtual, con speed rack, vasos y acciones en orden. Incluye mnemotecnias, entrenador de free pour con jigger, estantería de botellas reales a oscuras, lecciones, quizzes y simulador de examen. Parecido a un juego de cafetería tipo cozy o un simulador de bartender.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="logo"><img class="pxi" id="logoImg" alt="">Bar<b>Lab</b></div>
+  <span class="sp"></span>
+  <span class="small muted pix" id="streak"></span>
+  <button class="iconbtn" id="mute" aria-label="Sonido"><img class="pxi" id="muteImg" alt=""></button>
+</header>
+
+<main class="wrap">
+  <!-- BAR -->
+  <section class="view on" id="v-bar" aria-label="Barra">
+    <div class="exbar box" id="exbar" hidden><span class="pix">Examen</span><span id="exprog" class="pix"></span><span class="sp" style="flex:1"></span><span class="timer" id="extime">0:00</span><button class="btn sm alt" id="exquit">Salir</button></div>
+    <div class="chips" id="lessonChips" role="toolbar" aria-label="Lecciones"></div>
+    <div class="row" style="justify-content:space-between">
+      <div class="mode" role="group" aria-label="Modo"><button id="mLearn" aria-pressed="true">Aprender</button><button id="mPractice" aria-pressed="false">Practicar</button></div>
+      <label class="small row pix" style="gap:6px"><input type="checkbox" id="optAmt" checked style="width:18px;height:18px;accent-color:#f29b38"> elegir cantidades</label>
+    </div>
+    <div class="barwrap">
+      <div>
+        <div class="ticket box" id="ticket"></div>
+        <div class="stage box" id="stage">
+          <div class="shelfline" id="shelfline"></div>
+          <div class="bubble box" id="bubble"></div>
+          <div class="glasses" id="glasses"></div>
+        </div>
+      </div>
+      <div>
+        <div class="ptabs" role="tablist" id="ptabs"></div>
+        <div class="box palette" id="palette" role="tabpanel"></div>
+        <div class="prog" id="prog"></div>
+        <div class="controls">
+          <button class="btn alt sm" id="bHint"><img class="pxi" data-s="bulb" alt="">Pista</button>
+          <button class="btn alt sm" id="bRecipe"><img class="pxi" data-s="book" alt="">Receta</button>
+          <button class="btn alt sm" id="bRedo">Reiniciar</button>
+          <button class="btn alt sm" id="bSkip"><img class="pxi" data-s="skip" alt="">Saltar</button>
+        </div>
+        <p class="small muted" style="margin:6px 4px">Mantén presionada una botella para ver qué tipo es, sus marcas famosas y cómo reconocerlas.</p>
+      </div>
+    </div>
+    <div id="finish"></div>
+    <div class="box recipe" id="recipe" hidden></div>
+    <div style="margin-top:18px"><h2>Ronda de preguntas</h2><div class="box quiz" id="barQuiz"></div></div>
+  </section>
+
+  <!-- LECCIONES -->
+  <section class="view" id="v-learn" aria-label="Lecciones"></section>
+  <!-- BOTELLAS -->
+  <section class="view" id="v-bottles" aria-label="Botellas"></section>
+  <!-- JIGGER -->
+  <section class="view" id="v-jigger" aria-label="Jigger"></section>
+  <!-- EXAMEN -->
+  <section class="view" id="v-exam" aria-label="Examen"></section>
+</main>
+
+<nav class="tabs" aria-label="Secciones">
+  <button class="tab" data-v="bar" aria-current="page"><img class="pxi" data-s="bar" alt="">Barra</button>
+  <button class="tab" data-v="learn"><img class="pxi" data-s="book" alt="">Lecciones</button>
+  <button class="tab" data-v="bottles"><img class="pxi" data-s="shelf" alt="">Botellas</button>
+  <button class="tab" data-v="jigger"><img class="pxi" data-s="jigger" alt="">Jigger</button>
+  <button class="tab" data-v="exam"><img class="pxi" data-s="exam" alt="">Examen</button>
+</nav>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="in box" id="sheetIn"></div></div>
+<div class="toast box" id="toast"></div>
+
+<script src="sprites.js"></script>
+<script src="data_ing.js"></script>
+<script src="data_rec.js"></script>
+<script src="data_learn.js"></script>
+<script src="glass.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
