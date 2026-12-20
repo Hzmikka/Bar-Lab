@@ -254,3 +254,6 @@ r('X', 'Populares', 'Blue Hawaiian', 'highball', HB + 'malibu:½+bcuracao:½,pin
 r('X', 'Populares', 'Zombie', 'collins', SH + 'rum:1+darkrum:1,gren:dash,flime:dash,bar:eq+oj:eq,shake,strain,g:flag', 'Zombie: lite + dark rum, dash grenadine, dash lime, bar mix y OJ.');
 r('X', 'Populares', 'Brave Bull', 'rocks', RK + 'tequila:1,kahlua:½', 'El toro bravo: el Black Russian mexicano (tequila + Kahlúa).');
 r('X', 'Populares', 'Orange Blossom', 'highball', HB + 'gin:1,oj:fill', 'Flor de azahar: gin + OJ.');
+
+/* Chill the glass: hielo + soda en el vaso mientras preparas; se bota justo antes de colar. */
+REC.forEach(r => { if (r.steps.startsWith('chill') && !r.steps.includes('dump')) r.steps = r.steps.replace(',strain', ',dump,strain'); });

@@ -77,7 +77,7 @@ const ACT = {
   ice: ['Hielo', 'Ice scoop: nunca con la mano ni con el vaso', 'ice'], shake: ['Shake', 'Agitar con fuerza', 'shake'], stir: ['Stir', 'Remover con bar spoon', 'stir'],
   strain: ['Strain / servir', 'Colar al vaso de servicio', 'strain'], muddle: ['Muddle', 'Machacar con el muddler', 'muddle'], blend: ['Blend', 'Licuadora (frozen)', 'blend'],
   'rim:salt': ['Rim sal', 'Escarchar el borde con sal', 'rimsalt'], 'rim:sugar': ['Rim azúcar', 'Escarchar el borde con azúcar', 'rimsugar'], 'rim:chili': ['Rim chili-sal', 'Borde de sal con chili', 'rimchili'],
-  dump: ['Desechar', 'Throw out: botar hielo/líquido del vaso', 'dump'], coat: ['Coat & toss', 'Cubrir el vaso con el licor y botarlo', 'coat'], layer: ['Layer', 'Capas con el dorso del bar spoon', 'layer'],
+  dump: ['Desechar', 'Throw out: botar el hielo y la soda (o el líquido) del vaso', 'dump'], coat: ['Coat & toss', 'Cubrir el vaso con el licor y botarlo', 'coat'], layer: ['Layer', 'Capas con el dorso del bar spoon', 'layer'],
   drop: ['Drop shot', 'Dejar caer el shot dentro del vaso', 'drop'], flame: ['Flamear', 'Encender el 151 (solo con supervisión)', 'flame']
 };
 

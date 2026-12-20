@@ -233,3 +233,5 @@ header.top{border-bottom:1.5px solid var(--line)}
 .logo b{color:var(--red)}
 .recipe li.now{color:var(--red)}
 .pts dt,.kv b{color:var(--orange-d)}
+
+.langbtn{font:600 14px Fredoka,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:6px 12px;margin-right:6px;cursor:pointer;box-shadow:0 3px 0 rgba(31,58,77,.14),0 6px 14px var(--shadow)}.langbtn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(31,58,77,.14)}
