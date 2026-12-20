@@ -65,9 +65,24 @@ function amtChoices(a) {
 /* ───── recetas → pasos ───── */
 const NOICE = ['cocktail', 'flute', 'snifter', 'cordial', 'shot', 'mug', 'wine'];
 const isSpirit = id => ING[id] && 'ABLK'.includes(ING[id].g);
+function upTokens(rec) {
+  /* Straight up del curso: hielo + club soda en la copa (chill), vaso mezclador con hielo, licores, stir (solo alcohol) o shake (con mixer), botar la copa, colar, garnish */
+  const t = rec.steps.split(','), lead = [], body = [], gar = [];
+  let act = null;
+  t.forEach(k => {
+    if (/^(rim:|coat$)/.test(k) && !body.length) return lead.push(k);
+    if (k.startsWith('g:')) return gar.push(k);
+    if (['ice', 'tin', 'mg', 'strain', 'dump'].includes(k)) return;
+    if (/^(stir|shake)/.test(k)) { act = k; return; }
+    body.push(k);
+  });
+  const mixer = body.some(k => k.split('+').some(x => { const g = ING[x.split(':')[0].split('|')[0]]; return g && (g.g === 'M' || g.g === 'B' && /^(gren|roses)$/.test(x.split(':')[0])); }));
+  const a = act || (mixer ? 'shake' : 'stir');
+  return [...lead, 'chill', a.startsWith('shake') ? 'tin' : 'mg', 'ice', ...body, a, 'dump', 'strain', ...gar];
+}
 function tokens(rec, variant, dbl) {
-  let t = rec.steps.split(',');
-  if (variant === 'rocks') {
+  let t = rec.alt && variant === 'up' ? upTokens(rec) : rec.steps.split(',');
+  if (variant === 'rocks' && !rec.alt) {
     const out = []; let afterMg = false;
     t.forEach((k, ix) => { if (k === 'chill') return; if (k === 'dump' && rec.steps.startsWith('chill') && t[ix + 1] === 'strain') return; if (k === 'mg') { afterMg = true; return; } if (k === 'ice' && afterMg) { afterMg = false; return; } if (['stir', 'strain', 'stir|shake'].includes(k)) return; out.push(k); });
     t = ['ice', ...out];
@@ -91,7 +106,7 @@ function item(tok, choice) {
   return { k: 'ing', ids: choice[tok.replace(/:.*/, '')] ? [choice[tok.replace(/:.*/, '')]] : ids, amt: a, tok };
 }
 function makeTicket(rec, keep) {
-  const variant = rec.two ? (keep?.variant || rnd(['up', 'rocks'])) : null;
+  const variant = rec.two || rec.alt ? (keep?.variant || rnd(['up', 'rocks'])) : null;
   const choice = Object.assign({}, keep?.choice || {});
   if (!keep) rec.steps.split(/[,+]/).forEach(tk => {
     if (tk.startsWith('g:')) { const ids = tk.slice(2).split('|'); if (ids.length > 1 && rec.l === '1') choice[tk] = rnd(ids); return; }
@@ -102,10 +117,12 @@ function makeTicket(rec, keep) {
   return { variant, choice };
 }
 function build(rec, ticket, dbl) {
-  const glassIds = ticket.variant === 'rocks' ? ['rocks'] : rec.glass.split('|');
+  const glassIds = rec.alt ? (ticket.variant === 'up' ? ['cocktail'] : rec.glass.split('|').filter(g => g !== 'cocktail')) : ticket.variant === 'rocks' ? ['rocks'] : rec.glass.split('|');
   const groups = [[{ k: 'glass', ids: glassIds, tok: 'glass' }]];
   let vessel = false;
-  tokens(rec, ticket.variant, dbl).forEach(tk => {
+  const tks = tokens(rec, ticket.variant, dbl), hasChill = tks.includes('chill');
+  tks.forEach((tk, ix) => {
+    if (tk === 'dump' && hasChill && tks[ix + 1] === 'strain') { groups.push([{ k: 'act', ids: ['dump'], tok: 'chill-dump', chillDump: true }]); return; }
     if (tk === 'chill') { groups.push([{ k: 'act', ids: ['ice'], tok: 'chill-ice', glassIce: true, chill: true }]); groups.push([{ k: 'ing', ids: ['soda'], amt: 'fill', tok: 'chill-soda', chill: true }]); return; }
     const g = tk.split('+').map(x => item(x, ticket.choice));
     g.forEach(it => { if (it.k === 'act' && (it.ids[0] === 'tin' || it.ids[0] === 'mg')) vessel = true; if (it.k === 'act' && it.ids[0] === 'ice' && !vessel) it.glassIce = true; });
@@ -115,7 +132,7 @@ function build(rec, ticket, dbl) {
 }
 function itemLabel(it, cur) {
   if (it.k === 'glass') return 'Vaso: ' + it.ids.map(g => GLASS[g][0]).join(' o ') + (cur?.dbl ? ' ×2' : '');
-  if (it.k === 'act') { const a = it.ids.map(x => ACT[x][0]).join(' o '); if (it.ids[0] === 'ice') return it.chill ? 'Hielo en el vaso (para enfriarlo)' : it.glassIce ? 'Hielo en el vaso' : 'Hielo al mezclador'; if (it.ids[0] === 'strain' && cur?.dbl) return 'Strain / servir en los 2 vasos'; if (it.ids[0] === 'dump' && cur?.rec.steps.startsWith('chill') && !/dump,(gin|vodka)/.test(cur.rec.steps)) return 'Botar hielo y soda del vaso'; return a; }
+  if (it.k === 'act') { const a = it.ids.map(x => ACT[x][0]).join(' o '); if (it.ids[0] === 'ice') return it.chill ? 'Hielo en el vaso (para enfriarlo)' : it.glassIce ? 'Hielo en el vaso' : 'Hielo al mezclador'; if (it.ids[0] === 'strain' && cur?.dbl) return 'Strain / servir en los 2 vasos'; if (it.chillDump) return 'Botar hielo y soda del vaso'; return a; }
   if (it.k === 'gar') return 'Garnish: ' + it.ids.map(g => GAR[g]).join(' o ');
   if (it.chill) return 'Fill soda en el vaso (para enfriarlo)';
   const A = amt(it.amt); return (A.label ? A.label + ' ' : '') + it.ids.map(i => ING[i].n).join(' o ');
@@ -451,12 +468,12 @@ function renderLesson(l) {
   $$('#v-learn .ritem').forEach(b => b.onclick = () => recipeSheet(+b.dataset.i));
 }
 function recipeSheet(i) {
-  const r = REC[i]; const t = makeTicket(r); const g = build(r, { variant: r.two ? 'up' : null, choice: {} }, false).flat();
+  const r = REC[i]; const t = makeTicket(r); const g = build(r, { variant: r.two ? 'up' : r.alt ? 'rocks' : null, choice: {} }, false).flat();
   const ings = [...new Map(g.filter(x => x.k === 'ing' && !x.chill).map(x => [x.tok, x])).values()];
   sheet(`<button class="btn alt sm x" data-close>✕</button><div class="pix muted">${esc(LESSONS.find(l => l.id === r.l).n)} · ${esc(r.fam)}</div><h2>${esc(r.name)}</h2>
     <div class="ings">${ings.map(x => `<span class="ing"><i>${esc(amt(x.amt).label)}</i>${esc(x.ids.map(id => ING[id].n).join(' o '))}</span>`).join('')}</div>
     <div class="mn"><img class="pxi" src="${PX.get('bulb')}" alt=""><div><b class="pix">Mnemotecnia</b><br>${esc(r.mn)}</div></div>
-    <ol>${g.map(it => `<li>${esc(itemLabel(it))}</li>`).join('')}</ol>${r.two ? '<p class="small muted">También se pide on the rocks: rocks glass con hielo → vermouth → licor → garnish.</p>' : ''}
+    <ol>${g.map(it => `<li>${esc(itemLabel(it))}</li>`).join('')}</ol>${r.two ? '<p class="small muted">También se pide on the rocks: rocks glass con hielo → vermouth → licor → garnish.</p>' : r.alt ? `<p class="small muted">Straight up (copa): ${upTokens(r).map(k => itemLabel(item(k, {}))).join(' → ')}</p>` : ''}
     <button class="btn" id="rsPlay">Prepararlo en la barra</button>`);
   $('#rsPlay').onclick = () => { closeSheet(); S.lesson = r.l; store.set('lesson', r.l); go('bar'); renderLessonChips(); newQueue(); S.qi = Math.max(0, S.queue.indexOf(i)); startDrink(i); barQuiz(); };
 }
@@ -659,7 +676,7 @@ const boot = d => {
   renderLessonChips(); newQueue(); startDrink(S.queue[0]); barQuiz();
   const h = location.hash.slice(1); go(['bar', 'learn', 'bottles', 'jigger', 'exam'].includes(h) ? h : (d && d.view) || 'bar');
 };
-window.__bl = { start: (i, d) => startDrink(i, d ? { dbl: true } : {}), cur: () => S.cur };
+window.__bl = { start: (i, d) => startDrink(i, d ? { dbl: true } : {}), cur: () => S.cur, sd: startDrink, right, curGroup };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['bar', 'learn', 'bottles', 'jigger', 'exam'].includes(h) && h !== S.view) go(h); });
 }

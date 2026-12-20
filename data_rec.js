@@ -257,3 +257,6 @@ r('X', 'Populares', 'Orange Blossom', 'highball', HB + 'gin:1,oj:fill', 'Flor de
 
 /* Chill the glass: hielo + soda en el vaso mientras preparas; se bota justo antes de colar. */
 REC.forEach(r => { if (r.steps.startsWith('chill') && !r.steps.includes('dump,strain')) r.steps = r.steps.replace(',strain', ',dump,strain'); });
+
+/* Se pueden pedir straight up (copa) u on the rocks: el pedido lo dice */
+REC.forEach(r => { const g = r.glass.split('|'); if (!r.two && g.length > 1 && g.includes('cocktail') && !/^(chill|coat)/.test(r.steps)) r.alt = true; });
