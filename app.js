@@ -531,7 +531,7 @@ function renderJigger() {
     <button class="btn pourbtn" id="jgPour" style="width:calc(100% - 6px);margin-top:10px">Mantén para servir</button>
     <div class="box jres" id="jgRes" hidden></div>
     <div class="box" style="padding:12px 14px;margin-top:12px"><h3>Tu ritmo de cuenta</h3><p class="small muted" style="margin-top:0">Cada count dura ${JG.tempo.toFixed(2)} s (1 oz ≈ ${(JG.tempo * 4).toFixed(1)} s). Ajústalo al ritmo con el que cuenta tu clase: toca el botón 5 veces al ritmo de "uno, dos, tres, cuatro, cinco".</p>
-      <div class="row"><button class="btn alt" id="jgTap">Toca al ritmo</button><input type="range" id="jgTempo" min=".25" max=".9" step=".01" value="${JG.tempo}" style="flex:1;accent-color:#f29b38"></div>
+      <div class="row"><button class="btn alt" id="jgTap">Toca al ritmo</button><input type="range" id="jgTempo" min=".25" max=".9" step=".01" value="${JG.tempo}" style="flex:1;accent-color:#e8505b"></div>
       <div class="hist" id="jgHist"></div></div>`;
   $$('#jgT .chip').forEach(b => b.onclick = () => { JG.target = b.dataset.c === 'r' ? rnd(JT)[0] : +b.dataset.c; JG.last = null; renderJigger(); });
   $('#jgAsk').innerHTML = `<span class="pix" style="font-size:20px">Sirve <b>${JT.find(t => t[0] === JG.target)[1]}</b> (${JG.target} count${JG.target > 1 ? 's' : ''})</span>`;
@@ -553,16 +553,16 @@ function drawJig(secs, pouring) {
   /* bottle tilted (pixel blocks) */
   const th = pouring ? 1.25 : 0.85;
   x.save(); x.translate(22, 10); x.rotate(th); x.translate(-12, -4);
-  R(-1, -1, 30, 10, '#4a2f27'); R(0, 0, 28, 8, '#cfe6f0'); R(0, 0, 28, 2, '#ffffff'); R(0, 6, 28, 2, '#a7c9d4'); R(8, 0, 10, 8, '#fff6e5'); R(9, 3, 8, 1, '#c96d22');
-  R(28, 1, 6, 6, '#4a2f27'); R(28, 2, 5, 4, '#9aa0a6'); R(33, 2, 6, 4, '#4a2f27'); R(34, 3, 5, 2, '#c9ccd1');
+  R(-1, -1, 30, 10, '#2f4a5e'); R(0, 0, 28, 8, '#cfe6f0'); R(0, 0, 28, 2, '#ffffff'); R(0, 6, 28, 2, '#a7c9d4'); R(8, 0, 10, 8, '#fff6e5'); R(9, 3, 8, 1, '#c96d22');
+  R(28, 1, 6, 6, '#2f4a5e'); R(28, 2, 5, 4, '#9aa0a6'); R(33, 2, 6, 4, '#2f4a5e'); R(34, 3, 5, 2, '#c9ccd1');
   x.restore();
   /* stream */
   if (pouring) { const tx = Math.round(22 + 27 * Math.cos(th)), ty = Math.round(10 + 27 * Math.sin(th)); for (let j = ty; j < 50; j++) { const sx = Math.round(tx + (32 - tx) * (j - ty) / Math.max(1, 50 - ty)); put(sx, j, j % 3 ? '#bfe3ef' : '#ffffff'); put(sx + 1, j, '#9fd0e4'); } }
   /* jigger (opaque metal) */
   const jx = 26, jy = 48;
   const prof = [[0, 9], [1, 9], [2, 8], [3, 8], [4, 7], [5, 6], [6, 5], [7, 4], [8, 3], [9, 3], [10, 4], [11, 5], [12, 6], [13, 7], [14, 8], [15, 8], [16, 9]];
-  prof.forEach(([j, w]) => { for (let i = -w; i < w; i++) put(jx + 6 + i, jy + j, i === -w || i === w - 1 ? '#4a2f27' : i < -w + 3 ? '#e4e6ea' : i > w - 4 ? '#8d939b' : '#c9ccd1'); });
-  for (let i = -9; i < 9; i++) put(jx + 6 + i, jy, '#4a2f27');
+  prof.forEach(([j, w]) => { for (let i = -w; i < w; i++) put(jx + 6 + i, jy + j, i === -w || i === w - 1 ? '#2f4a5e' : i < -w + 3 ? '#e4e6ea' : i > w - 4 ? '#8d939b' : '#c9ccd1'); });
+  for (let i = -9; i < 9; i++) put(jx + 6 + i, jy, '#2f4a5e');
   if (JG.last) { /* cutaway reveal */
     const oz = JG.last.oz, cap = 1.5, rows = Math.min(8, Math.round(8 * Math.min(oz, cap * 1.3) / cap));
     for (let k = 0; k < rows; k++) { const j = 8 - k; const w = prof[j][1] - 1; for (let i = -w + 1; i < 0; i++) put(jx + 6 + i, jy + j, oz > cap && k > 6 ? '#e2574c' : '#9fd0e4'); }

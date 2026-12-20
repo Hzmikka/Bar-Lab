@@ -1,14 +1,14 @@
 /* BarLab · renderizador de vasos en pixel art (lienzo lógico 40×56, se escala con image-rendering:pixelated) */
 const GL = (() => {
-  const W = 40, H = 56, CX = 20, INK = '#4a2f27';
+  const W = 40, H = 56, CX = 20, INK = '#2f4a5e';
   const P = {
     cocktail: { bowl: [[12, 17], [32, 2]], stem: [33, 48, 1], base: [49, 9] },
     flute: { bowl: [[8, 6], [30, 5], [34, 3]], stem: [35, 48, 1], base: [49, 7] },
     wine: { bowl: [[12, 9], [18, 12], [28, 11], [34, 7], [37, 3]], stem: [38, 48, 1], base: [49, 9] },
     snifter: { bowl: [[16, 8], [20, 12], [28, 14], [36, 12], [41, 6]], stem: [42, 47, 1], base: [48, 9] },
     cordial: { bowl: [[20, 6], [26, 6], [34, 3]], stem: [35, 48, 1], base: [49, 7] },
-    rocks: { bowl: [[24, 14], [51, 13]], heavy: 3 },
-    highball: { bowl: [[12, 10], [51, 10]], heavy: 3 },
+    rocks: { bowl: [[22, 14], [51, 13]], heavy: 7, punt: 1 },
+    highball: { bowl: [[14, 11], [51, 11]], heavy: 2 },
     collins: { bowl: [[5, 9], [51, 9]], heavy: 3 },
     shot: { bowl: [[34, 8], [51, 6]], heavy: 4 },
     mug: { bowl: [[12, 11], [30, 11], [36, 9]], stem: [37, 44, 2], base: [45, 9], handle: 1 },
@@ -55,6 +55,14 @@ const GL = (() => {
       const m = M[j][i]; if (!m) continue;
       if (opaque) { const w = hw(prof, j); const rel = (i - (CX - w)) / (2 * w || 1); put(i, j, rel < .18 ? sh(opaque, .35) : rel > .78 ? sh(opaque, -.25) : opaque); }
       else put(i, j, m === 1 ? 'rgba(214,240,246,.55)' : 'rgba(190,226,236,.9)');
+    }
+    /* rocks: base gruesa con hueco (punt) */
+    if (prof.punt) {
+      for (let j = liqBot + 1; j <= bot; j++) { const w = hw(prof, j); for (let i = CX - w; i < CX + w; i++) put(i, j, 'rgba(170,214,230,.95)'); }
+      const pr = [[bot - 1, 9], [bot - 2, 8], [bot - 3, 6], [bot - 4, 3]];
+      pr.forEach(([j, w]) => { for (let i = CX - w; i < CX + w; i++) put(i, j, 'rgba(120,170,195,.55)'); put(CX - w - 1, j, 'rgba(90,140,170,.7)'); put(CX + w, j, 'rgba(90,140,170,.7)'); });
+      for (let i = CX - 9; i < CX + 9; i++) put(i, bot, 'rgba(90,140,170,.8)');
+      for (let i = CX - 12; i < CX + 12; i++) put(i, liqBot + 1, 'rgba(255,255,255,.7)');
     }
     /* liquid */
     const layers = (s.layers || []).filter(l => l.v > 0);

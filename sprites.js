@@ -1,6 +1,6 @@
 /* BarLab · pixel sprites (hand-drawn grids + generators). Every sprite becomes a dataURL drawn crisp. */
 const PX = (() => {
-  const K = '#4a2f27';
+  const K = '#2f4a5e';
   const pal = {
     k: K, w: '#ffffff', W: '#fff6e5', s: '#d9d4cc', S: '#a7a19a', m: '#c9ccd1', M: '#8d939b', n: '#5d636b',
     g: '#8fcf63', G: '#5a9e3c', l: '#c8e86a', L: '#9bc44a', y: '#ffd84a', Y: '#e9a92e', o: '#f7a23b', O: '#d9772a',
@@ -89,7 +89,7 @@ const PX = (() => {
     const prof = SHAPES[shape] || SHAPES.t, W = 18, H = prof.length + 4;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     const cx = 9, top = 2, dark = shade(color, -0.35), light = shade(color, 0.45);
-    const cap = shape === 'c' ? '#f4f0e6' : shape === 'n' ? shade(color, -0.2) : '#4a2f27';
+    const cap = shape === 'c' ? '#f4f0e6' : shape === 'n' ? shade(color, -0.2) : '#2f4a5e';
     prof.forEach((hw, j) => {
       const y = top + j;
       for (let i = cx - hw; i < cx + hw; i++) {
