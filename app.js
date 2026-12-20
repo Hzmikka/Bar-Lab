@@ -87,6 +87,12 @@ function tokens(rec, variant, dbl) {
     t.forEach((k, ix) => { if (k === 'chill') return; if (k === 'dump' && rec.steps.startsWith('chill') && t[ix + 1] === 'strain') return; if (k === 'mg') { afterMg = true; return; } if (k === 'ice' && afterMg) { afterMg = false; return; } if (['stir', 'strain', 'stir|shake'].includes(k)) return; out.push(k); });
     t = ['ice', ...out];
   }
+  /* El trago se prepara en el mixing glass; el tin solo se pone encima para sellar justo antes de agitar */
+  if (t.includes('tin') && t.includes('shake')) {
+    t = t.filter(k => k !== 'tin').map(k => k);
+    if (!t.includes('mg')) { const iv = rec.steps.split(',').indexOf('tin'), pos = Math.min(iv < 0 ? 0 : iv, t.length); t.splice(rec.alt && variant === 'up' ? t.indexOf('ice', t.indexOf('chill')) : pos, 0, 'mg'); }
+    t.splice(t.indexOf('shake'), 0, 'tin');
+  }
   if (dbl) {
     const vessel = t.some(k => k === 'tin' || k === 'mg'), special = t.some(k => ['muddle', 'layer', 'drop', 'blend|shake', 'blend'].includes(k));
     t = t.map(k => k.split('+').map(x => { if (x.startsWith('g:') || ACT[x] || x.split('|').every(y => ACT[y])) return x; const [i, a] = x.split(':'); return a ? i + ':' + dblAmt(a) : x; }).join('+'));
@@ -132,7 +138,7 @@ function build(rec, ticket, dbl) {
 }
 function itemLabel(it, cur) {
   if (it.k === 'glass') return 'Vaso: ' + it.ids.map(g => GLASS[g][0]).join(' o ') + (cur?.dbl ? ' ×2' : '');
-  if (it.k === 'act') { const a = it.ids.map(x => ACT[x][0]).join(' o '); if (it.ids[0] === 'ice') return it.chill ? 'Hielo en el vaso (para enfriarlo)' : it.glassIce ? 'Hielo en el vaso' : 'Hielo al mezclador'; if (it.ids[0] === 'strain' && cur?.dbl) return 'Strain / servir en los 2 vasos'; if (it.chillDump) return 'Botar hielo y soda del vaso'; return a; }
+  if (it.k === 'act') { const a = it.ids.map(x => ACT[x][0]).join(' o '); if (it.ids[0] === 'ice') return it.chill ? 'Hielo en el vaso (para enfriarlo)' : it.glassIce ? 'Hielo en el vaso' : 'Hielo al mezclador'; if (it.ids[0] === 'tin') return 'Tin encima del mixing glass (sellar)'; if (it.ids[0] === 'strain' && cur?.dbl) return 'Strain / servir en los 2 vasos'; if (it.chillDump) return 'Botar hielo y soda del vaso'; return a; }
   if (it.k === 'gar') return 'Garnish: ' + it.ids.map(g => GAR[g]).join(' o ');
   if (it.chill) return 'Fill soda en el vaso (para enfriarlo)';
   const A = amt(it.amt); return (A.label ? A.label + ' ' : '') + it.ids.map(i => ING[i].n).join(' o ');
@@ -161,7 +167,7 @@ function advance() {
   const c = S.cur; if (!c) return;
   while (c.gi < c.groups.length) {
     const g = c.groups[c.gi];
-    g.forEach(it => { if (it.glassIce && c.glassType && NOICE.includes(c.glassType)) it.done = true; });
+    g.forEach(it => { if (it.glassIce && !it.chill && c.glassType && NOICE.includes(c.glassType)) it.done = true; });
     if (g.every(it => it.done)) c.gi++; else break;
   }
   if (c.gi >= c.groups.length && !c.done) finish();
@@ -181,7 +187,8 @@ function apply(it, id, c) {
   if (it.k === 'act') {
     switch (id) {
       case 'chill': c.glass.chill = true; c.glass.ice = true; c.glass.layers = [{ c: (ING.soda && ING.soda.c) || '#dff3fb', v: (GLASS[c.glassType] ? GLASS[c.glassType][1] : 5) * .7 }]; break;
-      case 'tin': case 'mg': c.vessel = { kind: id, layers: [], ice: false, mixed: false }; c.strained = false; break;
+      case 'tin': if (c.vessel) { c.vessel.kind = 'tin'; break; } /* falls through */
+      case 'mg': c.vessel = { kind: id, layers: [], ice: false, mixed: false }; c.strained = false; break;
       case 'ice': if (toV) c.vessel.ice = true; else c.glass.ice = true; break;
       case 'shake': case 'stir': tgt.mixed = true; anim(toV ? '#vsl' : '.gl', id === 'shake' ? 'shake' : 'wiggle'); break;
       case 'blend': c.glass.mixed = true; c.glass.ice = true; anim('.gl', 'shake'); break;
@@ -676,7 +683,7 @@ const boot = d => {
   renderLessonChips(); newQueue(); startDrink(S.queue[0]); barQuiz();
   const h = location.hash.slice(1); go(['bar', 'learn', 'bottles', 'jigger', 'exam'].includes(h) ? h : (d && d.view) || 'bar');
 };
-window.__bl = { start: (i, d) => startDrink(i, d ? { dbl: true } : {}), cur: () => S.cur, sd: startDrink, right, curGroup };
+window.__bl = { start: (i, d) => startDrink(i, d ? { dbl: true } : {}), cur: () => S.cur, sd: startDrink, right, curGroup, tap };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['bar', 'learn', 'bottles', 'jigger', 'exam'].includes(h) && h !== S.view) go(h); });
 }
