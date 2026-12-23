@@ -88,7 +88,11 @@ function tokens(rec, variant, dbl) {
     t = ['ice', ...out];
   }
   /* El trago se prepara en el mixing glass; el tin solo se pone encima para sellar justo antes de agitar */
-  if (t.includes('tin') && t.includes('shake')) {
+  if (t.includes('tin') && t.includes('shake') && !t.includes('chill') && !dbl) {
+    /* Libro: se sirve con hielo (collins, highball, rocks): se arma en el mismo vaso, el tin va encima del vaso y se agita ahí */
+    t = t.filter(k => k !== 'tin' && k !== 'mg' && k !== 'strain');
+    t.splice(t.indexOf('shake'), 0, 'tin');
+  } else if (t.includes('tin') && t.includes('shake')) {
     t = t.filter(k => k !== 'tin').map(k => k);
     if (!t.includes('mg')) { const iv = rec.steps.split(',').indexOf('tin'), pos = Math.min(iv < 0 ? 0 : iv, t.length); t.splice(rec.alt && variant === 'up' ? t.indexOf('ice', t.indexOf('chill')) : pos, 0, 'mg'); }
     t.splice(t.indexOf('shake'), 0, 'tin');
@@ -126,8 +130,9 @@ function build(rec, ticket, dbl) {
   const glassIds = rec.alt ? (ticket.variant === 'up' ? ['cocktail'] : rec.glass.split('|').filter(g => g !== 'cocktail')) : ticket.variant === 'rocks' ? ['rocks'] : rec.glass.split('|');
   const groups = [[{ k: 'glass', ids: glassIds, tok: 'glass' }]];
   let vessel = false;
-  const tks = tokens(rec, ticket.variant, dbl), hasChill = tks.includes('chill');
+  const tks = tokens(rec, ticket.variant, dbl), hasChill = tks.includes('chill'), onGlass = !tks.includes('mg');
   tks.forEach((tk, ix) => {
+    if (tk === 'tin' && onGlass) { groups.push([{ k: 'act', ids: ['tin'], tok: 'tin', onGlass: true }]); return; }
     if (tk === 'dump' && hasChill && tks[ix + 1] === 'strain') { groups.push([{ k: 'act', ids: ['dump'], tok: 'chill-dump', chillDump: true }]); return; }
     if (tk === 'chill') { groups.push([{ k: 'act', ids: ['ice'], tok: 'chill-ice', glassIce: true, chill: true }]); groups.push([{ k: 'ing', ids: ['soda'], amt: 'fill', tok: 'chill-soda', chill: true }]); return; }
     const g = tk.split('+').map(x => item(x, ticket.choice));
@@ -138,7 +143,7 @@ function build(rec, ticket, dbl) {
 }
 function itemLabel(it, cur) {
   if (it.k === 'glass') return 'Vaso: ' + it.ids.map(g => GLASS[g][0]).join(' o ') + (cur?.dbl ? ' ×2' : '');
-  if (it.k === 'act') { const a = it.ids.map(x => ACT[x][0]).join(' o '); if (it.ids[0] === 'ice') return it.chill ? 'Hielo en el vaso (para enfriarlo)' : it.glassIce ? 'Hielo en el vaso' : 'Hielo al mezclador'; if (it.ids[0] === 'tin') return 'Tin encima del mixing glass (sellar)'; if (it.ids[0] === 'strain' && cur?.dbl) return 'Strain / servir en los 2 vasos'; if (it.chillDump) return 'Botar hielo y soda del vaso'; return a; }
+  if (it.k === 'act') { const a = it.ids.map(x => ACT[x][0]).join(' o '); if (it.ids[0] === 'ice') return it.chill ? 'Hielo en el vaso (para enfriarlo)' : it.glassIce ? 'Hielo en el vaso' : 'Hielo al mezclador'; if (it.ids[0] === 'tin') return it.onGlass ? 'Tin encima del vaso (sellar)' : 'Tin encima del mixing glass (sellar)'; if (it.ids[0] === 'strain' && cur?.dbl) return 'Strain / servir en los 2 vasos'; if (it.chillDump) return 'Botar hielo y soda del vaso'; return a; }
   if (it.k === 'gar') return 'Garnish: ' + it.ids.map(g => GAR[g]).join(' o ');
   if (it.chill) return 'Fill soda en el vaso (para enfriarlo)';
   const A = amt(it.amt); return (A.label ? A.label + ' ' : '') + it.ids.map(i => ING[i].n).join(' o ');
@@ -187,7 +192,7 @@ function apply(it, id, c) {
   if (it.k === 'act') {
     switch (id) {
       case 'chill': c.glass.chill = true; c.glass.ice = true; c.glass.layers = [{ c: (ING.soda && ING.soda.c) || '#dff3fb', v: (GLASS[c.glassType] ? GLASS[c.glassType][1] : 5) * .7 }]; break;
-      case 'tin': if (c.vessel) { c.vessel.kind = 'tin'; break; } /* falls through */
+      case 'tin': if (c.vessel) { c.vessel.kind = 'tin'; break; } if (vol(c.glass.layers) > 0) { anim('.gl', 'wiggle'); break; } /* falls through */
       case 'mg': c.vessel = { kind: id, layers: [], ice: false, mixed: false }; c.strained = false; break;
       case 'ice': if (toV) c.vessel.ice = true; else c.glass.ice = true; break;
       case 'shake': case 'stir': tgt.mixed = true; anim(toV ? '#vsl' : '.gl', id === 'shake' ? 'shake' : 'wiggle'); break;
